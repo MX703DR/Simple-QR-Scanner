@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Simple-QR-Scanner",
-  "version": "2.2.1",
+  "version": "2.3.0",
   "description": "右键扫描单张图片，或点击扩展图标扫描当前页面的二维码。",
   "permissions": [
     "contextMenus",

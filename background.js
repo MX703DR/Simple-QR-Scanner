@@ -26,3 +26,29 @@ function onImageClick(info) {
   }).catch(() => {}).finally(() => { pending--; });
 }
 chrome.contextMenus.onClicked.addListener(onImageClick);
+
+// Run in the background so closing the popup cannot cancel a requested upgrade.
+let applying = false;
+function applyReadyUpdate(details) {
+  if (!details.version || applying) return;
+  applying = true;
+  chrome.runtime.reload();
+}
+
+async function installUpdate() {
+  if (chrome.runtime.id !== "ollgnbhdgcgkjebmdddbflmfbcfcjalk")
+    return {status: "unpacked"};
+  const result = await chrome.runtime.requestUpdateCheck();
+  if (result.status === "update_available") applyReadyUpdate(result);
+  return result;
+}
+
+chrome.runtime.onMessage.addListener((message, sender, respond) => {
+  if (sender.id !== chrome.runtime.id || sender.url !== chrome.runtime.getURL("popup.html") ||
+      message?.type !== "INSTALL_UPDATE") return;
+  installUpdate().then(respond, () => respond({status: "failed"}));
+  return true;
+});
+
+// Chromium can finish staging a signed update after the popup has closed.
+chrome.runtime.onUpdateAvailable.addListener(applyReadyUpdate);
