@@ -1,0 +1,18 @@
+{
+  "manifest_version": 3,
+  "name": "Simple-QR-Scanner",
+  "version": "2.1.0",
+  "description": "右键扫描图片中的二维码，在新标签页打开 HTTP 或 HTTPS 链接。",
+  "permissions": [
+    "contextMenus"
+  ],
+  "host_permissions": [
+    "http://*/*",
+    "https://*/*",
+    "file:///*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "update_url": "https://raw.githubusercontent.com/MX703DR/Simple-QR-Scanner/main/updates.xml"
+}

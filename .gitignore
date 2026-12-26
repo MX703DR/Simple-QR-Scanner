@@ -1,0 +1,8 @@
+*.pem
+*.key
+*.pfx
+*.dpapi
+*.crx
+*.zip
+dist/
+__pycache__/
