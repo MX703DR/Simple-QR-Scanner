@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<title>Simple-QR-Scanner</title>
+<link rel="stylesheet" href="popup.css">
+<header><img src="icons/48.png" width="30" height="30" alt=""><strong>Simple-QR-Scanner</strong><span id="version"></span></header>
+<main>
+<button id="scan"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9V5q0-2 2-2h4m6 0h4q2 0 2 2v4m0 6v4q0 2-2 2h-4m-6 0H5q-2 0-2-2v-4m-1-3h20"/></svg><span>扫描当前页面</span></button>
+<progress hidden></progress>
+<p id="status" role="status">在本机识别二维码，选择结果后才会打开链接。</p>
+<ul id="results"></ul>
+</main>
+<footer><button id="update">检查更新</button><a href="https://github.com/MX703DR/Simple-QR-Scanner/releases/latest" target="_blank" rel="noreferrer">GitHub 发布页 ↗</a></footer>
+<div id="notice" role="status"></div>
+<script src="links.js"></script>
+<script src="collect.js"></script>
+<script src="popup.js"></script>
+</html>

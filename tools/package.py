@@ -43,7 +43,8 @@ def main():
 
     payload = io.BytesIO()
     with zipfile.ZipFile(payload, "w") as archive:
-        for name in ("manifest.json", "background.js", "scanner.js", "jsQR.js", "jsQR-LICENSE.txt", *manifest["icons"].values()):
+        for name in ("manifest.json", "background.js", "scanner.js", "links.js", "popup.html", "popup.css",
+                     "popup.js", "collect.js", "batch.js", "jsQR.js", "jsQR-LICENSE.txt", *manifest["icons"].values()):
             archive.writestr(zipfile.ZipInfo(name), Path(name).read_bytes(), zipfile.ZIP_DEFLATED)
     body = payload.getvalue()
     signed_header = field(1, identity)

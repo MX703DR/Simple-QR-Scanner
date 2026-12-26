@@ -1,10 +1,12 @@
 {
   "manifest_version": 3,
   "name": "Simple-QR-Scanner",
-  "version": "2.1.1",
-  "description": "右键扫描图片中的二维码，在新标签页打开 HTTP 或 HTTPS 链接。",
+  "version": "2.2.0",
+  "description": "右键扫描单张图片，或点击扩展图标扫描当前页面的二维码。",
   "permissions": [
-    "contextMenus"
+    "contextMenus",
+    "scripting",
+    "activeTab"
   ],
   "host_permissions": [
     "http://*/*",
@@ -23,5 +25,18 @@
     "48": "icons/48.png",
     "64": "icons/64.png",
     "128": "icons/128.png"
+  },
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Simple-QR-Scanner · 扫描当前页面",
+    "default_icon": {
+      "16": "icons/16.png",
+      "20": "icons/20.png",
+      "24": "icons/24.png",
+      "32": "icons/32.png",
+      "48": "icons/48.png",
+      "64": "icons/64.png",
+      "128": "icons/128.png"
+    }
   }
 }
