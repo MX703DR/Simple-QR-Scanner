@@ -67,40 +67,63 @@ async function scan(job) {
     for (const src of result.sources) sources.add(src);
     skipped += result.skipped;
   }
-  let visible = false;
+  // A viewport capture is a separate pass, never an extra page image.
+  let shot = null;
   try {
     const [active] = await chrome.tabs.query({active: true, windowId: tab.windowId});
-    if (active?.id !== tab.id) throw Error();
-    const shot = await chrome.tabs.captureVisibleTab(tab.windowId, {format:"png"});
     if (current !== job) return;
-    sources.add(shot);
-    visible = true;
+    if (active?.id !== tab.id) return finish("页面已切换，请重新扫描。");
+    shot = await chrome.tabs.captureVisibleTab(tab.windowId, {format:"png"});
   } catch { /* DOM sources still work without screen capture. */ }
   if (current !== job) return;
+  if (!sources.size && !shot) {
+    finish("没有可读取的图片，且无法扫描可见区域。");
+    return;
+  }
+
   const bar = $("progress");
-  bar.max = Math.max(1, sources.size);
-  bar.value = 0;
+  const total = sources.size;
   const worker = job.worker = new Worker("batch.js");
   const queue = sources.values();
-  const next = async () => {
+  let completed = 0, scanningPage = false, pageFailed = !shot;
+  let label = "";
+  function renderStatus() {
+    $("#status").textContent = label + (found.size ? " · 已找到 " + found.size + " 条" : "");
+  }
+  function advance(failed) {
+    if (scanningPage) pageFailed = failed;
+    else {
+      completed++;
+      if (failed) skipped++;
+    }
+    next();
+  }
+  async function next() {
     if (current !== job) return;
-    const {value, done} = queue.next();
-    if (done) {
-      const summary = found.size ? "找到 " + found.size + " 条不同内容" : "未识别到二维码";
+    const image = queue.next();
+    if (!image.done) {
+      label = total > 1 ? "正在扫描图片 " + (completed + 1) + "/" + total : "正在扫描图片…";
+      if (total > 1) { bar.max = total; bar.value = completed; }
+    } else if (shot && !scanningPage && !sources.has(shot)) {
+      scanningPage = true;
+      label = total ? "正在补扫可见区域…" : "正在扫描页面…";
+      bar.removeAttribute("value");
+    } else {
+      const summary = found.size ? "发现 " + found.size + " 个二维码（已去重）" : "未发现二维码";
       finish(summary + (skipped ? " · 跳过 " + skipped + " 项" : "") +
-        (visible ? "" : " · 未能补扫可见区域"));
+        (pageFailed ? " · 未能扫描可见区域" : ""));
       return;
     }
-    $("#status").textContent = "正在扫描 " + (bar.value + 1) + " / " + bar.max + " · 已找到 " + found.size + " 条";
+    renderStatus();
     try {
-      const data = await rasterize(value);
+      const data = scanningPage ? shot : await rasterize(image.value);
       if (current === job) worker.postMessage(data);
-    } catch { skipped++; bar.value++; next(); }
-  };
+    } catch { if (current === job) advance(true); }
+  }
   worker.onmessage = ({data}) => {
     if (current !== job) return;
-    if (data.text) showResult(data.text);
-    if (data.done) { if (data.failed) skipped++; bar.value++; next(); }
+    if (data.text) { showResult(data.text); renderStatus(); }
+    if (data.done) advance(Boolean(data.failed));
   };
   worker.onerror = () => { if (current === job) finish("解码中断，请重试。"); };
   next();
@@ -111,7 +134,7 @@ $("#scan").onclick = () => {
   found.clear();
   $("#results").replaceChildren();
   $("#scan span").textContent = "停止扫描";
-  $("#status").textContent = "正在读取页面图片…";
+  $("#status").textContent = "正在扫描页面…";
   $("progress").removeAttribute("value");
   $("progress").hidden = false;
   const job = current = {};
@@ -159,9 +182,27 @@ check.onclick = async () => {
     const response = await fetch("https://api.github.com/repos/MX703DR/Simple-QR-Scanner/releases/latest", {
       credentials:"omit", referrerPolicy:"no-referrer", cache:"no-store", signal:AbortSignal.timeout(9000)
     });
-    if (!response.ok) throw Error();
+    if (!response.ok) throw Error("HTTP " + response.status);
     offerUpdate((await response.json()).tag_name);
-  } catch { notice.textContent = "检查失败，请稍后再试或查看 GitHub 发布页。"; }
+  } catch (error) {
+    try {
+      const response = await fetch(chrome.runtime.getManifest().update_url, {
+        credentials:"omit", referrerPolicy:"no-referrer", cache:"no-store", signal:AbortSignal.timeout(8000)
+      });
+      if (!response.ok) throw Error("HTTP " + response.status);
+      const xml = new DOMParser().parseFromString(await response.text(), "application/xml");
+      const entry = xml.querySelector('app[appid="ollgnbhdgcgkjebmdddbflmfbcfcjalk"] > updatecheck');
+      const tag = "v" + entry?.getAttribute("version");
+      if (entry?.getAttribute("codebase") !== releaseURL + "/download/" + tag + "/Simple-QR-Scanner.crx")
+        throw Error("清单无效");
+      offerUpdate(tag);
+      if ($("#upgrade").hidden) notice.textContent = "更新清单暂未列出更新版本。";
+    } catch (fallback) {
+      const reason = e => e.name === "TimeoutError" ? "超时" :
+        e.name === "TypeError" ? "连接失败" : e.message || "数据无效";
+      notice.textContent = "GitHub API " + reason(error) + "，更新清单" + reason(fallback) + "。请稍后重试。";
+    }
+  }
   finally { check.disabled = false; }
 };
 
