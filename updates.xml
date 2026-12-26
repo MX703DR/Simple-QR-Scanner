@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <gupdate xmlns="http://www.google.com/update2/response" protocol="2.0">
   <app appid="ollgnbhdgcgkjebmdddbflmfbcfcjalk">
-    <updatecheck codebase="https://github.com/MX703DR/Simple-QR-Scanner/releases/download/v2.1.0/Simple-QR-Scanner.crx" version="2.1.0" />
+    <updatecheck codebase="https://github.com/MX703DR/Simple-QR-Scanner/releases/download/v2.1.1/Simple-QR-Scanner.crx" version="2.1.1" />
   </app>
 </gupdate>
